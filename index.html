@@ -283,13 +283,18 @@ footer .nm{font:400 clamp(50px,12vw,76px)/1.1 "Great Vibes",cursive;color:var(--
   const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*640/r.width,(e.clientY-r.top)*360/r.height]};
   const flowerLayer=document.getElementById('scratchFlowers'),flowerContext=flowerLayer.getContext('2d');
   const flowerPalettes=[['#fff0f2','#e87891','#a83450'],['#fff2dc','#f3a55d','#ad5837'],['#f5eaff','#b78cdb','#654884'],['#fff6c9','#efc94e','#b67a23'],['#fff0f4','#eea2bc','#a64d6b'],['#fff9e8','#e8d2a2','#947141']];
-  const flowerSprites=flowerPalettes.map(([light,mid,dark])=>{
+  const flowerShapes=[
+    {outer:8,inner:5,outerX:6.5,outerY:13,innerX:4.5,innerY:8},
+    {outer:12,inner:8,outerX:5.5,outerY:13,innerX:3.5,innerY:8},
+    {outer:6,inner:6,outerX:7,outerY:12,innerX:4,innerY:7}
+  ];
+  const flowerSprites=flowerPalettes.flatMap(([light,mid,dark])=>flowerShapes.map(shape=>{
     const sprite=document.createElement('canvas');sprite.width=sprite.height=64;
     const sc=sprite.getContext('2d'),petal=sc.createRadialGradient(27,22,1,32,32,31);
     petal.addColorStop(0,light);petal.addColorStop(.58,mid);petal.addColorStop(1,dark);
-    for(let ring=0;ring<2;ring++){const count=ring?7:11;for(let i=0;i<count;i++){
+    for(let ring=0;ring<2;ring++){const count=ring?shape.inner:shape.outer;for(let i=0;i<count;i++){
       sc.save();sc.translate(32,32);sc.rotate(i*Math.PI*2/count+(ring?Math.PI/count:0));
-      sc.beginPath();sc.ellipse(0,ring?-8:-12,ring?4.5:6.5,ring?9:13,0,0,Math.PI*2);
+      sc.beginPath();sc.ellipse(0,ring?-7:-12,ring?shape.innerX:shape.outerX,ring?shape.innerY:shape.outerY,0,0,Math.PI*2);
       sc.fillStyle=petal;sc.fill();sc.strokeStyle='#fff9ee88';sc.lineWidth=.8;sc.stroke();sc.restore()
     }}
     const center=sc.createRadialGradient(29,28,1,32,32,8);
@@ -297,37 +302,42 @@ footer .nm{font:400 clamp(50px,12vw,76px)/1.1 "Great Vibes",cursive;color:var(--
     sc.beginPath();sc.arc(32,32,7,0,Math.PI*2);sc.fillStyle=center;sc.fill();
     for(let i=0;i<8;i++){const angle=i*Math.PI/4;sc.beginPath();sc.arc(32+Math.cos(angle)*3.5,32+Math.sin(angle)*3.5,.7,0,Math.PI*2);sc.fillStyle='#fff8d8';sc.fill()}
     return sprite
-  });
+  }));
   const leafPalettes=[['#d7f0a2','#76ad53','#376b37'],['#e1edb0','#91b969','#4b7440'],['#c8e8a4','#5e9d51','#315f3b']];
-  const leafSprites=leafPalettes.map(([light,mid,dark])=>{
+  const leafShapes=[
+    sc=>{sc.moveTo(32,59);sc.bezierCurveTo(9,43,9,20,32,5);sc.bezierCurveTo(55,20,55,43,32,59)},
+    sc=>{sc.moveTo(32,59);sc.bezierCurveTo(17,54,7,39,14,24);sc.bezierCurveTo(19,12,28,8,32,5);sc.bezierCurveTo(48,17,55,33,48,46);sc.bezierCurveTo(43,54,37,58,32,59)},
+    sc=>{sc.moveTo(32,60);sc.lineTo(26,46);sc.lineTo(17,51);sc.lineTo(20,39);sc.lineTo(9,36);sc.lineTo(20,29);sc.lineTo(15,19);sc.lineTo(27,23);sc.lineTo(32,5);sc.lineTo(37,23);sc.lineTo(49,19);sc.lineTo(44,29);sc.lineTo(55,36);sc.lineTo(44,39);sc.lineTo(47,51);sc.lineTo(38,46)}
+  ];
+  const leafSprites=leafPalettes.flatMap(([light,mid,dark])=>leafShapes.map(drawLeaf=>{
     const sprite=document.createElement('canvas');sprite.width=sprite.height=64;
     const sc=sprite.getContext('2d'),leaf=sc.createLinearGradient(10,52,54,10);
     leaf.addColorStop(0,dark);leaf.addColorStop(.5,mid);leaf.addColorStop(1,light);
-    sc.beginPath();sc.moveTo(32,59);sc.bezierCurveTo(9,43,9,20,32,5);sc.bezierCurveTo(55,20,55,43,32,59);
+    sc.beginPath();drawLeaf(sc);
     sc.closePath();sc.fillStyle=leaf;sc.fill();sc.strokeStyle=dark;sc.lineWidth=1.2;sc.stroke();
     sc.beginPath();sc.moveTo(32,56);sc.quadraticCurveTo(29,31,32,8);sc.strokeStyle='#eff8d7';sc.lineWidth=1.5;sc.stroke();
     for(let i=0;i<4;i++){const y=45-i*8;sc.beginPath();sc.moveTo(31,y);sc.lineTo(19-i*2,y-7);sc.moveTo(33,y-3);sc.lineTo(45-i*2,y-10);sc.strokeStyle='#eff8d788';sc.lineWidth=.9;sc.stroke()}
     return sprite
-  });
-  const particleCount=15000;
+  }));
+  const particleCount=10000;
   const clearFlowers=()=>{flowerContext.setTransform(1,0,0,1,0,0);flowerContext.clearRect(0,0,flowerLayer.width,flowerLayer.height);flowerLayer.style.display='none'};
   const bloomFlowers=bounds=>{
     const width=innerWidth,height=innerHeight,dpr=Math.min(devicePixelRatio||1,1.5);
     const centerX=bounds.left+bounds.width/2,centerY=bounds.top+bounds.height/2;
     flowerLayer.width=Math.ceil(width*dpr);flowerLayer.height=Math.ceil(height*dpr);flowerLayer.style.display='block';
     const flowers=Array.from({length:particleCount},(_,index)=>{
-      const angle=Math.random()*Math.PI*2,radius=Math.sqrt(Math.random());
+      const direction=Math.random()*Math.PI*2,radius=Math.sqrt(Math.random());
       const isLeaf=index%3===0,sprites=isLeaf?leafSprites:flowerSprites;
       return{
-        dx:Math.cos(angle)*radius*Math.min(width*.72,430),
-        dy:Math.sin(angle)*radius*Math.min(height*.68,340),
+        dx:Math.cos(direction)*radius*Math.min(width*.72,430),
+        dy:Math.sin(direction)*radius*Math.min(height*.68,340),
         size:isLeaf?5+Math.pow(Math.random(),1.7)*20:4+Math.pow(Math.random(),1.7)*25,
         rotation:Math.random()*Math.PI*2,turn:(Math.random()-.5)*3,
         sprite:sprites[Math.floor(Math.random()*sprites.length)],
-        delay:Math.random()*260,duration:1900+Math.random()*650
+        delay:Math.random()*150,duration:1500+Math.random()*600
       }
     }).sort((a,b)=>a.size-b.size);
-    let startedAt=null;
+    let startedAt=null,lastFrame=0;
     const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const draw=elapsed=>{
       flowerContext.setTransform(dpr,0,0,dpr,0,0);flowerContext.globalAlpha=1;flowerContext.clearRect(0,0,width,height);
@@ -345,9 +355,11 @@ footer .nm{font:400 clamp(50px,12vw,76px)/1.1 "Great Vibes",cursive;color:var(--
     };
     if(reducedMotion){draw(1200);setTimeout(clearFlowers,1400);return}
     const animate=time=>{
+      if(time-lastFrame<33){requestAnimationFrame(animate);return}
+      lastFrame=time;
       if(startedAt===null)startedAt=time;
       const elapsed=time-startedAt;draw(elapsed);
-      if(elapsed<3000)requestAnimationFrame(animate);else clearFlowers()
+      if(elapsed<2400)requestAnimationFrame(animate);else clearFlowers()
     };
     requestAnimationFrame(animate)
   };
