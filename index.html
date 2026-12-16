@@ -4,7 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Meet & Nirali – Wedding Invitation</title>
-<meta name="claude:search" content="A digital Gujarati wedding invitation for Meet and Nirali. Guests tap an envelope to open it, scratch a card to reveal the date, see a live countdown, and browse the event schedule with map directions. Styled in deep maroon and gold with mandala ornaments and falling petals, like a traditional Indian kankotri.">
+<meta name="description" content="Join Meet &amp; Nirali for their wedding celebration on January 25–26, 2027, in Atkot, Gujarat.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Meet &amp; Nirali | Wedding Invitation">
+<meta property="og:description" content="Join Meet &amp; Nirali for their wedding celebration on January 25–26, 2027, in Atkot, Gujarat.">
+<meta property="og:image" content="https://raw.githubusercontent.com/meetpatelesb/meet-nirali-invitation/main/og-image.svg">
+<meta property="og:image:type" content="image/svg+xml">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Meet and Nirali wedding invitation, January 25–26, 2027">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Meet &amp; Nirali | Wedding Invitation">
+<meta name="twitter:description" content="Join Meet &amp; Nirali for their wedding celebration on January 25–26, 2027, in Atkot, Gujarat.">
+<meta name="twitter:image" content="https://raw.githubusercontent.com/meetpatelesb/meet-nirali-invitation/main/og-image.svg">
+<meta name="twitter:image:alt" content="Meet and Nirali wedding invitation, January 25–26, 2027">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Marcellus&display=swap" rel="stylesheet">
@@ -19,6 +33,9 @@ section{padding:64px 20px;position:relative}
 .wrap{max-width:720px;margin:auto}
 .orn{width:180px;height:24px;margin:14px auto;display:block}
 a{color:inherit}
+#musicToggle{position:fixed;right:16px;bottom:16px;z-index:60;padding:10px 16px;border:1px solid var(--gold);border-radius:24px;background:var(--mar);color:var(--gold2);font:14px "Marcellus",serif;box-shadow:0 4px 14px #0003;cursor:pointer}
+#musicToggle:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#musicToggle[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -51,6 +68,7 @@ a{color:inherit}
   </button>
   <div class="tap">Tap the envelope to open</div>
 </div>
+<button id="musicToggle" type="button" aria-pressed="false" hidden>♫ Music: Off</button>
 
 <!-- PETALS -->
 <style>
@@ -119,6 +137,7 @@ a{color:inherit}
 .sc .s1{font:400 36px "Great Vibes",cursive;color:var(--mar)}
 .sc .s2{font:700 24px "Cormorant Garamond",serif;color:var(--ink)}
 .sc canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:12px;touch-action:none;cursor:grab;transition:opacity .6s}
+#scratchFlowers{position:fixed;inset:0;width:100%;height:100%;display:none;pointer-events:none;z-index:45}
 </style>
 <section id="scratch">
   <div class="wrap">
@@ -127,10 +146,11 @@ a{color:inherit}
     <div class="sc">
       <div class="s1">Save the date</div>
       <div class="s2">25 &amp; 26 January 2027</div>
-      <canvas id="cv" width="640" height="360"></canvas>
+      <canvas id="cv" width="640" height="360" aria-label="Scratch to reveal the wedding date, 25 and 26 January 2027"></canvas>
     </div>
   </div>
 </section>
+<canvas id="scratchFlowers" aria-hidden="true"></canvas>
 
 <!-- COUNTDOWN -->
 <style>
@@ -221,7 +241,12 @@ footer .nm{font:400 clamp(50px,12vw,76px)/1.1 "Great Vibes",cursive;color:var(--
 
   // envelope
   const env=document.getElementById('env'),cover=document.getElementById('cover');
-  env.addEventListener('click',()=>{env.classList.add('open');setTimeout(()=>{cover.classList.add('gone');petals()},1500)});
+  const musicToggle=document.getElementById('musicToggle'),melody=[261.63,293.66,329.63,392,329.63,293.66,261.63,196,261.63,329.63,392,440,392,329.63,293.66,261.63];
+  let audioContext,musicGain,musicTimer,musicOn=false,noteIndex=0;
+  const playNote=()=>{const now=audioContext.currentTime,osc=audioContext.createOscillator(),gain=audioContext.createGain();osc.type='triangle';osc.frequency.value=melody[noteIndex++%melody.length];gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.14,now+.04);gain.gain.exponentialRampToValueAtTime(.0001,now+.48);osc.connect(gain);gain.connect(musicGain);osc.start(now);osc.stop(now+.5)};
+  const setMusic=enabled=>{if(enabled){if(!window.AudioContext){musicToggle.textContent='Music unavailable';return}if(!audioContext){audioContext=new AudioContext();musicGain=audioContext.createGain();musicGain.gain.value=0;musicGain.connect(audioContext.destination);for(const frequency of [130.81,196]){const drone=audioContext.createOscillator(),volume=audioContext.createGain();drone.type='sine';drone.frequency.value=frequency;volume.gain.value=.035;drone.connect(volume);volume.connect(musicGain);drone.start()}}audioContext.resume().then(()=>{musicGain.gain.setTargetAtTime(.32,audioContext.currentTime,.08);if(!musicTimer){playNote();musicTimer=setInterval(playNote,500)}musicOn=true;musicToggle.textContent='♫ Music: On';musicToggle.setAttribute('aria-pressed','true')}).catch(()=>{musicToggle.textContent='Music could not start';musicToggle.setAttribute('aria-pressed','false')})}else{clearInterval(musicTimer);musicTimer=undefined;if(musicGain&&audioContext){musicGain.gain.setTargetAtTime(0,audioContext.currentTime,.04)}musicOn=false;musicToggle.textContent='♫ Music: Off';musicToggle.setAttribute('aria-pressed','false')}};
+  musicToggle.addEventListener('click',()=>setMusic(!musicOn));
+  env.addEventListener('click',()=>{env.classList.add('open');setMusic(true);setTimeout(()=>{cover.classList.add('gone');musicToggle.hidden=false;petals()},1500)});
 
   function petals(){const p=document.getElementById('petals');let h='';for(let i=0;i<22;i++){h+=`<i style="left:${Math.random()*100}%;animation-duration:${7+Math.random()*8}s;animation-delay:${Math.random()*8}s;transform:scale(${.6+Math.random()*.7})"></i>`}p.innerHTML=h}
 
@@ -255,10 +280,79 @@ footer .nm{font:400 clamp(50px,12vw,76px)/1.1 "Great Vibes",cursive;color:var(--
   const gr=c.createLinearGradient(0,0,640,360);gr.addColorStop(0,'#b8862f');gr.addColorStop(.5,'#f3d98b');gr.addColorStop(1,'#b8862f');
   c.fillStyle=gr;c.fillRect(0,0,640,360);
   c.fillStyle='#5b0e1f';c.font='600 44px "Cormorant Garamond",serif';c.textAlign='center';c.fillText('Scratch here',320,195);
-  let down=false,done=false;
   const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*640/r.width,(e.clientY-r.top)*360/r.height]};
-  const rub=e=>{if(!down||done)return;const[x,y]=pos(e);c.globalCompositeOperation='destination-out';c.beginPath();c.arc(x,y,34,0,7);c.fill();check()};
-  let n=0;const check=()=>{if(++n%8)return;const d=c.getImageData(0,0,640,360).data;let k=0;for(let i=3;i<d.length;i+=32)if(!d[i])k++;if(k/(d.length/32)>.45){done=true;cv.style.opacity=0;setTimeout(()=>cv.remove(),700)}};
+  const flowerLayer=document.getElementById('scratchFlowers'),flowerContext=flowerLayer.getContext('2d');
+  const flowerPalettes=[['#fff0f2','#e87891','#a83450'],['#fff2dc','#f3a55d','#ad5837'],['#f5eaff','#b78cdb','#654884'],['#fff6c9','#efc94e','#b67a23'],['#fff0f4','#eea2bc','#a64d6b'],['#fff9e8','#e8d2a2','#947141']];
+  const flowerSprites=flowerPalettes.map(([light,mid,dark])=>{
+    const sprite=document.createElement('canvas');sprite.width=sprite.height=64;
+    const sc=sprite.getContext('2d'),petal=sc.createRadialGradient(27,22,1,32,32,31);
+    petal.addColorStop(0,light);petal.addColorStop(.58,mid);petal.addColorStop(1,dark);
+    for(let ring=0;ring<2;ring++){const count=ring?7:11;for(let i=0;i<count;i++){
+      sc.save();sc.translate(32,32);sc.rotate(i*Math.PI*2/count+(ring?Math.PI/count:0));
+      sc.beginPath();sc.ellipse(0,ring?-8:-12,ring?4.5:6.5,ring?9:13,0,0,Math.PI*2);
+      sc.fillStyle=petal;sc.fill();sc.strokeStyle='#fff9ee88';sc.lineWidth=.8;sc.stroke();sc.restore()
+    }}
+    const center=sc.createRadialGradient(29,28,1,32,32,8);
+    center.addColorStop(0,'#fff0a5');center.addColorStop(.5,'#f3cf70');center.addColorStop(1,'#9c612b');
+    sc.beginPath();sc.arc(32,32,7,0,Math.PI*2);sc.fillStyle=center;sc.fill();
+    for(let i=0;i<8;i++){const angle=i*Math.PI/4;sc.beginPath();sc.arc(32+Math.cos(angle)*3.5,32+Math.sin(angle)*3.5,.7,0,Math.PI*2);sc.fillStyle='#fff8d8';sc.fill()}
+    return sprite
+  });
+  const leafPalettes=[['#d7f0a2','#76ad53','#376b37'],['#e1edb0','#91b969','#4b7440'],['#c8e8a4','#5e9d51','#315f3b']];
+  const leafSprites=leafPalettes.map(([light,mid,dark])=>{
+    const sprite=document.createElement('canvas');sprite.width=sprite.height=64;
+    const sc=sprite.getContext('2d'),leaf=sc.createLinearGradient(10,52,54,10);
+    leaf.addColorStop(0,dark);leaf.addColorStop(.5,mid);leaf.addColorStop(1,light);
+    sc.beginPath();sc.moveTo(32,59);sc.bezierCurveTo(9,43,9,20,32,5);sc.bezierCurveTo(55,20,55,43,32,59);
+    sc.closePath();sc.fillStyle=leaf;sc.fill();sc.strokeStyle=dark;sc.lineWidth=1.2;sc.stroke();
+    sc.beginPath();sc.moveTo(32,56);sc.quadraticCurveTo(29,31,32,8);sc.strokeStyle='#eff8d7';sc.lineWidth=1.5;sc.stroke();
+    for(let i=0;i<4;i++){const y=45-i*8;sc.beginPath();sc.moveTo(31,y);sc.lineTo(19-i*2,y-7);sc.moveTo(33,y-3);sc.lineTo(45-i*2,y-10);sc.strokeStyle='#eff8d788';sc.lineWidth=.9;sc.stroke()}
+    return sprite
+  });
+  const particleCount=15000;
+  const clearFlowers=()=>{flowerContext.setTransform(1,0,0,1,0,0);flowerContext.clearRect(0,0,flowerLayer.width,flowerLayer.height);flowerLayer.style.display='none'};
+  const bloomFlowers=bounds=>{
+    const width=innerWidth,height=innerHeight,dpr=Math.min(devicePixelRatio||1,1.5);
+    const centerX=bounds.left+bounds.width/2,centerY=bounds.top+bounds.height/2;
+    flowerLayer.width=Math.ceil(width*dpr);flowerLayer.height=Math.ceil(height*dpr);flowerLayer.style.display='block';
+    const flowers=Array.from({length:particleCount},(_,index)=>{
+      const angle=Math.random()*Math.PI*2,radius=Math.sqrt(Math.random());
+      const isLeaf=index%3===0,sprites=isLeaf?leafSprites:flowerSprites;
+      return{
+        dx:Math.cos(angle)*radius*Math.min(width*.72,430),
+        dy:Math.sin(angle)*radius*Math.min(height*.68,340),
+        size:isLeaf?5+Math.pow(Math.random(),1.7)*20:4+Math.pow(Math.random(),1.7)*25,
+        rotation:Math.random()*Math.PI*2,turn:(Math.random()-.5)*3,
+        sprite:sprites[Math.floor(Math.random()*sprites.length)],
+        delay:Math.random()*260,duration:1900+Math.random()*650
+      }
+    }).sort((a,b)=>a.size-b.size);
+    let startedAt=null;
+    const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const draw=elapsed=>{
+      flowerContext.setTransform(dpr,0,0,dpr,0,0);flowerContext.globalAlpha=1;flowerContext.clearRect(0,0,width,height);
+      for(const flower of flowers){
+        const progress=reducedMotion ? .72 : (elapsed-flower.delay)/flower.duration;
+        if(progress<=0||progress>=1)continue;
+        const fade=Math.sin(progress*Math.PI);if(fade<.02)continue;
+        const x=centerX+flower.dx*progress,y=centerY+flower.dy*progress+24*progress*progress;
+        const scale=flower.size/64,angle=flower.rotation+flower.turn*progress;
+        const cos=Math.cos(angle)*scale*dpr,sin=Math.sin(angle)*scale*dpr;
+        flowerContext.globalAlpha=fade*.9;flowerContext.setTransform(cos,sin,-sin,cos,x*dpr,y*dpr);
+        flowerContext.drawImage(flower.sprite,-32,-32,64,64)
+      }
+      flowerContext.globalAlpha=1
+    };
+    if(reducedMotion){draw(1200);setTimeout(clearFlowers,1400);return}
+    const animate=time=>{
+      if(startedAt===null)startedAt=time;
+      const elapsed=time-startedAt;draw(elapsed);
+      if(elapsed<3000)requestAnimationFrame(animate);else clearFlowers()
+    };
+    requestAnimationFrame(animate)
+  };
+  let down=false,done=false;const rub=e=>{if(!down||done)return;const[x,y]=pos(e);c.globalCompositeOperation='destination-out';c.beginPath();c.arc(x,y,34,0,7);c.fill();check()};
+  let n=0;const check=()=>{if(++n%8)return;const d=c.getImageData(0,0,640,360).data;let k=0;for(let i=3;i<d.length;i+=32)if(!d[i])k++;if(k/(d.length/32)>.45){done=true;cv.style.opacity=0;const scratchBounds=cv.getBoundingClientRect();setTimeout(()=>{cv.remove();bloomFlowers(scratchBounds)},700)}};
   cv.addEventListener('pointerdown',e=>{down=true;cv.setPointerCapture(e.pointerId);rub(e)});
   cv.addEventListener('pointermove',rub);
   cv.addEventListener('pointerup',()=>down=false);
